@@ -41,16 +41,6 @@ typedef enum {
     VARIABLE,
 } node_type_t;
 
-typedef enum {
-    ADD_F,
-    MULT_F,
-    SUB_F,
-    DIV_F,
-    POW_F,
-    // LOG_F,
-    UNKOWN_F,
-} funcs_t;
-
 typedef union {
     size_t var_ind;
     funcs_t func_type;
@@ -173,18 +163,36 @@ static variable_struct_t VARIABLES_BY_NUM[] = {
     {.arr_ind = 2, .value = DATA_DEFAULT_VAL, .symbol = 'y'},    
 };
 
+typedef enum {
+    ADD_F,
+    MULT_F,
+    SUB_F,
+    DIV_F,
+    POW_F,
+    // LOG_F,
+    LN_F,
+    EXP_F,
+    SIN_F,
+    COS_F,
+    UNKOWN_F,
+} funcs_t;
+
 typedef struct {
     funcs_t func_name;
     const char *form;
+    size_t args_amount;
 } op_struct_t;
 
 static const op_struct_t FUNCS_LIST[] = {
-    {.func_name = ADD_F, .form = "+"},
-    {.func_name = SUB_F, .form = "-"},
-    {.func_name = MULT_F, .form = "*"},
-    {.func_name = DIV_F, .form = "/"},
-    {.func_name = POW_F, .form = "^"},
-    // {.func_name = LOG_F, .form = "log"}
+    {.func_name = ADD_F, .form = "+", .args_amount = 2},
+    {.func_name = SUB_F, .form = "-", .args_amount = 2},
+    {.func_name = MULT_F, .form = "*", .args_amount = 2},
+    {.func_name = DIV_F, .form = "/", .args_amount = 2},
+    {.func_name = POW_F, .form = "^", .args_amount = 2},
+    {.func_name = LN_F, .form = "ln", .args_amount = 1},
+    {.func_name = EXP_F, .form = "exp", .args_amount = 1},
+    {.func_name = SIN_F, .form = "sin", .args_amount = 1},
+    {.func_name = COS_F, .form = "cos", .args_amount = 1}
 };
 
 static const size_t VARS_BY_NUM_ARR_SIZE = sizeof(VARIABLES_BY_NUM) / sizeof(VARIABLES_BY_NUM[0]);
@@ -803,8 +811,8 @@ tree_node_t *GetNodesFromFile(FILE *fp, tree_node_t *par_node) {
         return NULL;
     }
     tree_node_t *cur_node = NewNode(info.type, info.val, par_node, NULL, NULL);
-    if (cur_node != NULL) {
-        if (info.val_info == NODE_IS_LAST) {
+    if (cur_node != NULL) { // FIXME Проверка на один аргумент у функции
+        if (info.val_info == NODE_IS_LAST) { // Нода последняя
             SkipCloseBrace(fp);
             return cur_node;
         }
@@ -824,7 +832,12 @@ tree_node_t *GetNodesFromFile(FILE *fp, tree_node_t *par_node) {
 }
 
 size_t GetFuncArgsAmount(funcs_t op_f) {
-    
+    for (size_t i = 0; i < FUNCS_ARR_SIZE; i++) {
+        if (op_f == FUNCS_LIST[i].func_name) {
+            return FUNCS_LIST[i].args_amount;
+        }
+    }
+    return 0;
 }
 
 void SkipFileSpaces(FILE *fp) {
@@ -970,11 +983,25 @@ tree_node_t *CopyBranch(tree_node_t *branch_root) {
 #define _SUB(___node_left_, ___node_right_) NewDoubleArgNode(SUB_F, ___node_left_, ___node_right_)
 #define _DIV(___node_left_, ___node_right_) NewDoubleArgNode(DIV_F, ___node_left_, ___node_right_)
 #define _POW(___node_left_, ___node_right_) NewDoubleArgNode(POW_F, ___node_left_, ___node_right_)
+#define _LN(___arg_node_)  NewSingleArgNode(LN_F, ___arg_node_)
+#define _SIN(___arg_node_) NewSingleArgNode(SIN_F, ___arg_node_)
+#define _COS(___arg_node_) NewSingleArgNode(COS_F, ___arg_node_)
 
 #define _DLEFT Diff(node->left_node)
 #define _DRIGHT Diff(node->right_node)
 #define _CLEFT CopyBranch(node->left_node)
 #define _CRIGHT CopyBranch(node->right_node)
+
+tree_node_t *NewSingleArgNode(funcs_t op, tree_node_t *node_left) {
+    if (node_left == NULL) {
+        return NULL;
+    }
+    tree_node_t *res = NewNode(OPERATION, (node_data_t){.func_type = op}, NULL, node_left, NULL);
+    if (res == NULL) {
+        DestroyBranch(&node_left);
+    }
+    return res;
+}
 
 tree_node_t *NewDoubleArgNode(funcs_t op, tree_node_t *node_left, tree_node_t *node_right) {
     if (node_left == NULL || node_right == NULL) {
