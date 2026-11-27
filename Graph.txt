@@ -1,0 +1,28 @@
+digraph G {
+nodesep=0.6;
+splines=spline;
+ranksep=0.75;
+label="The first attempt"; labelloc="t"; fontsize=20; fontname="Verdana";
+rankdir=TB;
+node [shape=Mrecord, color="#a70000", penwidth=5.0, style=filled, fillcolor="#ff5142", fontsize=25, fontname="Helvetica-Bold"];
+son000001C75F35C160 [label="{<parent> parent = 0000000000000000 | self = 000001C75F35C160 | {type = 0 (OPERATION) | data = /} | {<left> left = 000001C75F360B20 | <right> right = 000001C75F360A90}}", fillcolor="#e860a9"];
+subgraph level_1 { { rank=same; son000001C75F35C160; } }
+son000001C75F35C160:left:sw -> son000001C75F360B20:parent:n [weight=1, penwidth=2.5, color="#1e8c00"];
+son000001C75F360B20 [label="{<parent> parent = 000001C75F35C160 | self = 000001C75F360B20 | {type = 0 (OPERATION) | data = -} | {<left> left = 000001C75F360970 | <right> right = 000001C75F360CA0}}", fillcolor="#e860a9"];
+subgraph level_2 { { rank=same; son000001C75F360B20; } }
+son000001C75F360B20:left:sw -> son000001C75F360970:parent:n [weight=1, penwidth=2.5, color="#1e8c00"];
+son000001C75F360970 [label="{<parent> parent = 000001C75F360B20 | self = 000001C75F360970 | {type = 2 (VARIABLE) | data = x} | {<left> left = 0000000000000000 | <right> right = 0000000000000000}}", fillcolor="#e860a9"];
+subgraph level_3 { { rank=same; son000001C75F360970; } }
+son000001C75F360B20:right:se -> son000001C75F360CA0:parent:n [weight=1, penwidth=2.5, color="#00538b"];
+son000001C75F360CA0 [label="{<parent> parent = 000001C75F360B20 | self = 000001C75F360CA0 | {type = 1 (CONST) | data = 5} | {<left> left = 0000000000000000 | <right> right = 0000000000000000}}", fillcolor="#e860a9"];
+subgraph level_3 { { rank=same; son000001C75F360CA0; } }
+son000001C75F35C160:right:se -> son000001C75F360A90:parent:n [weight=1, penwidth=2.5, color="#00538b"];
+son000001C75F360A90 [label="{<parent> parent = 000001C75F35C160 | self = 000001C75F360A90 | {type = 0 (OPERATION) | data = +} | {<left> left = 000001C75F360940 | <right> right = 000001C75F3609D0}}", fillcolor="#e860a9"];
+subgraph level_2 { { rank=same; son000001C75F360A90; } }
+son000001C75F360A90:left:sw -> son000001C75F360940:parent:n [weight=1, penwidth=2.5, color="#1e8c00"];
+son000001C75F360940 [label="{<parent> parent = 000001C75F360A90 | self = 000001C75F360940 | {type = 2 (VARIABLE) | data = x} | {<left> left = 0000000000000000 | <right> right = 0000000000000000}}", fillcolor="#e860a9"];
+subgraph level_3 { { rank=same; son000001C75F360940; } }
+son000001C75F360A90:right:se -> son000001C75F3609D0:parent:n [weight=1, penwidth=2.5, color="#00538b"];
+son000001C75F3609D0 [label="{<parent> parent = 000001C75F360A90 | self = 000001C75F3609D0 | {type = 1 (CONST) | data = 2} | {<left> left = 0000000000000000 | <right> right = 0000000000000000}}", fillcolor="#e860a9"];
+subgraph level_3 { { rank=same; son000001C75F3609D0; } }
+}
