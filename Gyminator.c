@@ -7,6 +7,7 @@
 #include <string.h>
 #include <inttypes.h>
 #include <ctype.h>
+#include <math.h>
 #include <stdarg.h>
 
 // #define CUMMING_DUMP
@@ -45,6 +46,8 @@ typedef enum {
     MULT_F,
     SUB_F,
     DIV_F,
+    POW_F,
+    // LOG_F,
     UNKOWN_F,
 } funcs_t;
 
@@ -158,6 +161,12 @@ typedef struct {
     char symbol;
 } variable_struct_t;
 
+typedef struct {
+    node_data_t val;
+    read_node_info_t val_info;
+    node_type_t type;
+} got_node_info_t;
+
 static variable_struct_t VARIABLES_BY_NUM[] = {
     {.arr_ind = 0, .value = DATA_DEFAULT_VAL, .symbol = '$'},
     {.arr_ind = 1, .value = DATA_DEFAULT_VAL, .symbol = 'x'},
@@ -174,10 +183,14 @@ static const op_struct_t FUNCS_LIST[] = {
     {.func_name = SUB_F, .form = "-"},
     {.func_name = MULT_F, .form = "*"},
     {.func_name = DIV_F, .form = "/"},
+    {.func_name = POW_F, .form = "^"},
+    // {.func_name = LOG_F, .form = "log"}
 };
 
 static const size_t VARS_BY_NUM_ARR_SIZE = sizeof(VARIABLES_BY_NUM) / sizeof(VARIABLES_BY_NUM[0]);
 static const size_t FUNCS_ARR_SIZE = sizeof(FUNCS_LIST) / sizeof(FUNCS_LIST[0]);
+
+#define DBL_EPS 1e-10
 
 #define CLOSE_BRACE(fp) fprintf(fp, "%c\n", RIGHT_BRACE_SYM)
 
@@ -203,6 +216,7 @@ bin_node_err_t GetRightBranchFile(const char *f_name, tree_node_t *parent_node);
 tree_node_t *GetRootBranchFile(const char *f_name);
 // int TreeStat(full_tree_t *tree_ptr, tree_node_t *root_node);
 // size_t CountNodesBranch(tree_node_t *node);
+// got_node_info_t CheckIfConst(const char *buf, size_t buf_size, read_node_info_t which_node);
 tree_node_t *GetNodesFromFile(FILE *fp, tree_node_t *par_node);
 bool CheckIfVariable(int sym, const char *buf, size_t buf_size);
 size_t GetVariableNumBySym(int sym);
@@ -215,6 +229,19 @@ void GraphBranch(FILE *fp, tree_node_t *node, const char *commentary);
 void SetGlobalSettings(FILE *fp, const char *commentary);
 const char *CrPngGraphLine(const char *txt_path, const char *png_path);
 int StartGraphvizTxtCmd(const char *txt_path, const char *png_path);
+
+int CopyNodeData(char *data_str, FILE *fp);
+bool CheckIfConst(const char *buf, size_t buf_size, elem_tree_t *val);
+got_node_info_t ParseNodeData(const char *str, size_t i, read_node_info_t which_node);
+got_node_info_t GetReadNodeInfo(FILE *fp);
+
+void LaTexDump(FILE *fp, tree_node_t *node);
+tree_node_t *CopyBranch(tree_node_t *branch_root);
+tree_node_t *NewDoubleArgNode(funcs_t op, tree_node_t *node_left, tree_node_t *node_right);
+tree_node_t *Diff(tree_node_t *node);
+tree_node_t *PowerDiff(tree_node_t *node);
+elem_tree_t CalcBranch(tree_node_t *node);
+bool FindVarBranch(tree_node_t *cur_node);
 
 const char *GetFuncNameByNum(funcs_t num) {
     for (size_t i = 0; i < FUNCS_ARR_SIZE; i++) {
@@ -637,12 +664,6 @@ bin_node_err_t GetRightBranchFile(const char *f_name, tree_node_t *parent_node) 
 //     return false;
 // }
 
-typedef struct {
-    node_data_t val;
-    read_node_info_t val_info;
-    node_type_t type;
-} got_node_info_t;
-
 int CopyNodeData(char *data_str, FILE *fp) {
     assert(data_str);
     assert(fp);
@@ -658,6 +679,22 @@ int CopyNodeData(char *data_str, FILE *fp) {
     return sym;
 }
 
+bool CheckIfConst(const char *buf, size_t buf_size, elem_tree_t *val) {
+    assert(buf);
+
+    int read_syms = 0;
+    if (sscanf(buf, DATA_FORMAT_IN "%n", val, &read_syms) == 1) {
+        size_t i = read_syms;
+        while (i < buf_size && buf[i] != '\0') {
+            if (!isspace((unsigned char)buf[i++])) {
+                return false;
+            }
+        }
+        return true; // константа
+    }
+    return false;
+}
+
 got_node_info_t ParseNodeData(const char *str, size_t i, read_node_info_t which_node) {
     assert(str);
 
@@ -665,14 +702,14 @@ got_node_info_t ParseNodeData(const char *str, size_t i, read_node_info_t which_
         return (got_node_info_t){.val = {.var_ind = GetVariableNumBySym(str[i])}, .val_info = which_node, .type = VARIABLE};
     }
     elem_tree_t val = DATA_DEFAULT_VAL;
-    if (sscanf(str, DATA_FORMAT_IN, &val) == 1) {
-        return (got_node_info_t){.val = {.const_val = val}, .val_info = which_node, .type = CONST,}; // константа
+    if (CheckIfConst(str + i, MAX_STR_SIZE - i, &val)) {
+        return (got_node_info_t){.val = {.const_val = val}, .val_info = which_node, .type = CONST};
     }
     funcs_t got_func = GetFuncFromStr(str + i);
     if (got_func != UNKOWN_F) {
         return (got_node_info_t){.val = {.func_type = got_func}, .val_info = which_node, .type = OPERATION};
     }
-    return (got_node_info_t){.val = {.const_val = DATA_DEFAULT_VAL}, .val_info = NODE_LOST_VAL, .type = CONST}; // потеря   
+    return (got_node_info_t){.val = {.const_val = DATA_DEFAULT_VAL}, .val_info = NODE_LOST_VAL, .type = CONST};
 }
 
 got_node_info_t GetReadNodeInfo(FILE *fp) {
@@ -681,13 +718,13 @@ got_node_info_t GetReadNodeInfo(FILE *fp) {
     char str[MAX_STR_SIZE] = {};
     int sym = CopyNodeData(str, fp);
     size_t i = 0;
-    while (i < MAX_STR_SIZE && isspace(str[i])) {
+    while (i < MAX_STR_SIZE && isspace((unsigned char)str[i])) {
         i++;
     }
     if (sym == RIGHT_BRACE_SYM) {
         return ParseNodeData(str, i, NODE_IS_LAST);
     }
-    printf("<%s>\n", str);
+    // printf("<%s>\n", str);
     return ParseNodeData(str, i, NODE_HAS_VAL);
 }
 
@@ -703,7 +740,7 @@ funcs_t GetFuncFromStr(const char *buf) {
         if (strncmp(buf, FUNCS_LIST[i].form, read_size) == 0) {
             const char *tmp = buf + read_size;
             while (*tmp != '\0') {
-                if (!isspace(*tmp++)) {
+                if (!isspace((unsigned char)(*tmp++))) {
                     V_ERRS(fprintf(stderr, "Wrong function syntax\n");)
                     return UNKOWN_F;
                 }
@@ -721,7 +758,7 @@ bool CheckIfVariable(int sym, const char *buf, size_t buf_size) {
     if (GetVariableNumBySym(sym) != 0) {
         size_t j = 1;
         while (j < buf_size && buf[j] != '\0') {
-            if (!isspace(buf[j++])) {
+            if (!isspace((unsigned char)buf[j++])) {
                 return false;
             }
         }
@@ -757,6 +794,14 @@ tree_node_t *GetNodesFromFile(FILE *fp, tree_node_t *par_node) {
         SkipCloseBrace(fp);
         return NULL;
     }
+    if (info.type == OPERATION && info.val_info == NODE_IS_LAST) { // Последняя нода не может быть операцией
+        SkipCloseBrace(fp);
+        return NULL;
+    }
+    if (info.type != OPERATION && info.val_info != NODE_HAS_VAL) { // промежуточная нода может быть толкьо операцией
+        SkipCloseBrace(fp);
+        return NULL;
+    }
     tree_node_t *cur_node = NewNode(info.type, info.val, par_node, NULL, NULL);
     if (cur_node != NULL) {
         if (info.val_info == NODE_IS_LAST) {
@@ -766,12 +811,20 @@ tree_node_t *GetNodesFromFile(FILE *fp, tree_node_t *par_node) {
         cur_node->left_node = GetNodesFromFile(fp, cur_node);
         cur_node->right_node = GetNodesFromFile(fp, cur_node);
         SkipCloseBrace(fp);
+        if (cur_node->left_node == NULL || cur_node->right_node == NULL) {
+            DestroyBranch(&cur_node);
+            return NULL;
+        }
     }
     else {
         SkipCloseBrace(fp);
         return NULL;
     }
     return cur_node;
+}
+
+size_t GetFuncArgsAmount(funcs_t op_f) {
+    
 }
 
 void SkipFileSpaces(FILE *fp) {
@@ -916,6 +969,7 @@ tree_node_t *CopyBranch(tree_node_t *branch_root) {
 #define _MULT(___node_left_, ___node_right_) NewDoubleArgNode(MULT_F, ___node_left_, ___node_right_)
 #define _SUB(___node_left_, ___node_right_) NewDoubleArgNode(SUB_F, ___node_left_, ___node_right_)
 #define _DIV(___node_left_, ___node_right_) NewDoubleArgNode(DIV_F, ___node_left_, ___node_right_)
+#define _POW(___node_left_, ___node_right_) NewDoubleArgNode(POW_F, ___node_left_, ___node_right_)
 
 #define _DLEFT Diff(node->left_node)
 #define _DRIGHT Diff(node->right_node)
@@ -923,9 +977,15 @@ tree_node_t *CopyBranch(tree_node_t *branch_root) {
 #define _CRIGHT CopyBranch(node->right_node)
 
 tree_node_t *NewDoubleArgNode(funcs_t op, tree_node_t *node_left, tree_node_t *node_right) {
-    assert(node_left);
-    assert(node_right);
-
+    if (node_left == NULL || node_right == NULL) {
+        if (node_left != NULL) {
+            DestroyBranch(&node_left);
+        }
+        if (node_right != NULL) {
+            DestroyBranch(&node_right);
+        }
+        return NULL;
+    }
     tree_node_t *res = NewNode(OPERATION, (node_data_t){.func_type = op}, NULL, node_left, node_right);
     if (res == NULL) {
         if (node_left != NULL) {
@@ -956,11 +1016,119 @@ tree_node_t *Diff(tree_node_t *node) {
             return _SUB(_DLEFT, _DRIGHT);
         case DIV_F:
             return _DIV(_SUB(_MULT(_DLEFT, _CRIGHT), _MULT(_CLEFT, _DRIGHT)), _MULT(_CRIGHT, _CRIGHT));
+        case POW_F:
+            return PowerDiff(node);
         case UNKOWN_F:
             return NULL;
         };
     };
     return NULL;
+}
+
+tree_node_t *PowerDiff(tree_node_t *node) {
+    assert(node);
+
+    bool in_left = false, in_right = false;
+    if (node->left_node != NULL) {
+        in_left = FindVarBranch(node->left_node);
+    }
+    if (node->right_node != NULL) {
+        in_right = FindVarBranch(node->right_node);
+    }
+    if (in_left == 0) {
+        if (in_right == 0) {
+            return _NUM(0);
+        }
+        return _MULT(_MULT(_NUM(CalcBranch(node->left_node)), CopyBranch(node)), _DRIGHT); // NEED LN
+    }
+    else {
+        if (in_right == 0) {
+            return _MULT(_MULT(_NUM(CalcBranch(node->right_node)), 
+                _POW(CopyBranch(node), _SUB(_CLEFT, _NUM(1)))), _DLEFT); 
+        }
+        return _MULT(_POW(_NUM(M_E), _MULT(_CRIGHT, _CLEFT)), 
+            _ADD(_MULT(_DRIGHT, _CLEFT), _DIV(_MULT(_DLEFT, _CRIGHT), _CLEFT))); // NEED LN
+    }
+}
+
+elem_tree_t CalcBranch(tree_node_t *node) { // NEED MACROS?
+    assert(node);
+
+    switch (node->type) {
+    case CONST:
+        return node->data.const_val;
+    case VARIABLE:
+        return VARIABLES_BY_NUM[node->data.var_ind].value;
+    case OPERATION:
+        elem_tree_t res = 0;
+        switch (node->data.func_type) {
+        case ADD_F:
+            if (node->left_node != NULL) {
+                res = CalcBranch(node->left_node);
+            }
+            if (node->right_node != NULL) {
+                res += CalcBranch(node->right_node);
+            }
+            return res;
+        case MULT_F:
+            if (node->left_node != NULL) {
+                res = CalcBranch(node->left_node);
+            }
+            if (node->right_node != NULL) {
+                res *= CalcBranch(node->right_node);
+            }
+            return res;
+        case SUB_F:
+            if (node->left_node != NULL) {
+                res = CalcBranch(node->left_node);
+            }
+            if (node->right_node != NULL) {
+                res -= CalcBranch(node->right_node);
+            }
+            return res;
+        case DIV_F:
+            if (node->left_node != NULL) {
+                res = CalcBranch(node->left_node);
+            }
+            if (node->right_node != NULL) {
+                elem_tree_t diver = CalcBranch(node->right_node);
+                if (fabs(diver) > DBL_EPS) {
+                    res /= CalcBranch(node->right_node);
+                }
+                else {
+                    res = __DBL_MAX__;
+                }
+            }
+            return res;
+        case POW_F:
+            if (node->left_node != NULL ) {
+                res = CalcBranch(node->left_node);
+            }
+            if (node->right_node != NULL) {
+                res = pow(res, CalcBranch(node->right_node));
+            }
+            return res;
+        case UNKOWN_F:
+            return res;
+        };
+    };
+    return DATA_DEFAULT_VAL;
+}
+
+bool FindVarBranch(tree_node_t *cur_node) {
+    assert(cur_node);
+
+    if (cur_node->type == VARIABLE) {
+        return true;
+    }
+    bool found = false;
+    if (cur_node->left_node != NULL) {
+        found |= FindVarBranch(cur_node->left_node);
+    }
+    if (cur_node->right_node != NULL) {
+        found |= FindVarBranch(cur_node->right_node);
+    }
+    return found;
 }
 
 #endif // GYMINATOR_H
