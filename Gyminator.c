@@ -41,6 +41,20 @@ typedef enum {
     VARIABLE,
 } node_type_t;
 
+typedef enum {
+    ADD_F,
+    MULT_F,
+    SUB_F,
+    DIV_F,
+    POW_F,
+    // LOG_F,
+    LN_F,
+    EXP_F,
+    SIN_F,
+    COS_F,
+    UNKOWN_F,
+} funcs_t;
+
 typedef union {
     size_t var_ind;
     funcs_t func_type;
@@ -151,37 +165,23 @@ typedef struct {
     char symbol;
 } variable_struct_t;
 
-typedef struct {
-    node_data_t val;
-    read_node_info_t val_info;
-    node_type_t type;
-} got_node_info_t;
-
 static variable_struct_t VARIABLES_BY_NUM[] = {
     {.arr_ind = 0, .value = DATA_DEFAULT_VAL, .symbol = '$'},
     {.arr_ind = 1, .value = DATA_DEFAULT_VAL, .symbol = 'x'},
     {.arr_ind = 2, .value = DATA_DEFAULT_VAL, .symbol = 'y'},    
 };
 
-typedef enum {
-    ADD_F,
-    MULT_F,
-    SUB_F,
-    DIV_F,
-    POW_F,
-    // LOG_F,
-    LN_F,
-    EXP_F,
-    SIN_F,
-    COS_F,
-    UNKOWN_F,
-} funcs_t;
-
 typedef struct {
     funcs_t func_name;
     const char *form;
     size_t args_amount;
 } op_struct_t;
+
+typedef struct {
+    node_data_t val;
+    read_node_info_t val_info;
+    node_type_t type;
+} got_node_info_t;
 
 static const op_struct_t FUNCS_LIST[] = {
     {.func_name = ADD_F, .form = "+", .args_amount = 2},
@@ -199,6 +199,7 @@ static const size_t VARS_BY_NUM_ARR_SIZE = sizeof(VARIABLES_BY_NUM) / sizeof(VAR
 static const size_t FUNCS_ARR_SIZE = sizeof(FUNCS_LIST) / sizeof(FUNCS_LIST[0]);
 
 #define DBL_EPS 1e-10
+#define ROOT_NODE_NO_ASSERT_PTR (tree_node_t *)1
 
 #define CLOSE_BRACE(fp) fprintf(fp, "%c\n", RIGHT_BRACE_SYM)
 
@@ -230,7 +231,7 @@ bool CheckIfVariable(int sym, const char *buf, size_t buf_size);
 size_t GetVariableNumBySym(int sym);
 void SkipFileSpaces(FILE *fp);
 tree_node_t *GetRootBranchFile(const char *f_name);
-void SkipCloseBrace(FILE *fp);
+int SkipCloseBrace(FILE *fp);
 funcs_t GetFuncFromStr(const char *buf);
 const char *GetFuncNameByNum(funcs_t num);
 void GraphBranch(FILE *fp, tree_node_t *node, const char *commentary);
@@ -250,6 +251,9 @@ tree_node_t *Diff(tree_node_t *node);
 tree_node_t *PowerDiff(tree_node_t *node);
 elem_tree_t CalcBranch(tree_node_t *node);
 bool FindVarBranch(tree_node_t *cur_node);
+size_t GetFuncArgsAmount(funcs_t op_f);
+tree_node_t *NewSingleArgNode(funcs_t op, tree_node_t *node_left);
+tree_node_t *FillGotNode(FILE *fp, tree_node_t **cur_node, got_node_info_t *info);
 
 const char *GetFuncNameByNum(funcs_t num) {
     for (size_t i = 0; i < FUNCS_ARR_SIZE; i++) {
@@ -402,7 +406,7 @@ int DestroyBranch(tree_node_t **node) {
     assert(*node);
 
     tree_node_t *tmp_node = (*node);
-    if (tmp_node->parent) {
+    if (tmp_node->parent && tmp_node->parent != ROOT_NODE_NO_ASSERT_PTR) {
         if (tmp_node->parent->left_node == *node) {
             tmp_node->parent->left_node = NULL;
         }
@@ -412,6 +416,7 @@ int DestroyBranch(tree_node_t **node) {
             }
         }
     }
+    
     ClearBranchNoUseIt(&tmp_node);
     (*node) = NULL;
     return errno;
@@ -798,37 +803,60 @@ tree_node_t *GetNodesFromFile(FILE *fp, tree_node_t *par_node) {
         return NULL;
     }
     got_node_info_t info = GetReadNodeInfo(fp);
-    if (info.val_info == NODE_LOST_VAL) {
-        SkipCloseBrace(fp);
-        return NULL;
-    }
-    if (info.type == OPERATION && info.val_info == NODE_IS_LAST) { // Последняя нода не может быть операцией
-        SkipCloseBrace(fp);
-        return NULL;
-    }
-    if (info.type != OPERATION && info.val_info != NODE_HAS_VAL) { // промежуточная нода может быть толкьо операцией
+    if ((info.val_info == NODE_LOST_VAL) || 
+        (info.type == OPERATION && info.val_info == NODE_IS_LAST) || // Последняя нода не может быть операцией
+        (info.type != OPERATION && info.val_info == NODE_HAS_VAL)) { // Промежуточная нода может быть только операцией
+        // printf("1: %d, 2: %d, 3: %d\n", info.val_info == NODE_LOST_VAL, info.type == OPERATION && info.val_info == NODE_IS_LAST, info.type != OPERATION && info.val_info != NODE_HAS_VAL);
         SkipCloseBrace(fp);
         return NULL;
     }
     tree_node_t *cur_node = NewNode(info.type, info.val, par_node, NULL, NULL);
-    if (cur_node != NULL) { // FIXME Проверка на один аргумент у функции
-        if (info.val_info == NODE_IS_LAST) { // Нода последняя
-            SkipCloseBrace(fp);
-            return cur_node;
-        }
-        cur_node->left_node = GetNodesFromFile(fp, cur_node);
-        cur_node->right_node = GetNodesFromFile(fp, cur_node);
-        SkipCloseBrace(fp);
-        if (cur_node->left_node == NULL || cur_node->right_node == NULL) {
-            DestroyBranch(&cur_node);
-            return NULL;
-        }
+    if (cur_node != NULL) {
+        return FillGotNode(fp, &cur_node, &info);
     }
     else {
         SkipCloseBrace(fp);
         return NULL;
     }
-    return cur_node;
+}
+
+tree_node_t *FillGotNode(FILE *fp, tree_node_t **cur_node, got_node_info_t *info) {
+    assert(fp);
+    assert(cur_node);
+    assert(*cur_node);
+    assert(info);
+
+    if (info->val_info == NODE_IS_LAST) { // Нода последняя
+        SkipCloseBrace(fp);
+        return *cur_node;
+    }
+    size_t n_args = GetFuncArgsAmount(info->val.func_type);
+    if (n_args == 1) {
+        // printf("%s\n", GetFuncNameByNum(info->val.func_type));
+        (*cur_node)->left_node = GetNodesFromFile(fp, *cur_node);
+        (*cur_node)->right_node = NULL;
+        if (SkipCloseBrace(fp) == LEFT_BRACE_SYM || (*cur_node)->left_node == NULL) { // TODO ASK IF RIGHT
+            DestroyBranch(cur_node);
+            return NULL;
+        }
+        return *cur_node;
+    }
+    else if (n_args == 2) {
+        (*cur_node)->left_node = GetNodesFromFile(fp, *cur_node);
+        (*cur_node)->right_node = GetNodesFromFile(fp, *cur_node);
+        SkipCloseBrace(fp);
+        if ((*cur_node)->left_node == NULL || (*cur_node)->right_node == NULL) {
+            printf("%p has l: %p, r: %p\n", (*cur_node), (*cur_node)->left_node, (*cur_node)->right_node);
+            DestroyBranch(cur_node);
+            printf("%p", (*cur_node));
+            return NULL;
+        }
+        return *cur_node;
+    }
+    else {
+        DestroyBranch(cur_node);
+        return NULL;
+    }
 }
 
 size_t GetFuncArgsAmount(funcs_t op_f) {
@@ -852,7 +880,6 @@ void SkipFileSpaces(FILE *fp) {
     }
 }
 
-#define ROOT_NODE_NO_ASSERT_PTR (tree_node_t *)1
 tree_node_t *GetRootBranchFile(const char *f_name) {
     assert(f_name);
 
@@ -873,7 +900,7 @@ tree_node_t *GetRootBranchFile(const char *f_name) {
 }
 #undef ROOT_NODE_NO_ASSERT_PTR
 
-void SkipCloseBrace(FILE *fp) {
+int SkipCloseBrace(FILE *fp) {
     assert(fp);
 
     SkipFileSpaces(fp);
@@ -881,6 +908,7 @@ void SkipCloseBrace(FILE *fp) {
     if (sym != RIGHT_BRACE_SYM && sym != EOF) {
         ungetc(sym, fp);
     }
+    return sym;
 }
 
 const char *CrPngGraphLine(const char *txt_path, const char *png_path) {
@@ -916,33 +944,40 @@ void LaTexDump(FILE *fp, tree_node_t *node) {
     assert(fp);
     assert(node);
 
-    if (node->left_node != NULL && node->right_node != NULL) {
+    if ((node->left_node != NULL || node->right_node != NULL)) {
         fprintf(fp, "(");
     }
-    if (node->left_node != NULL) {
+    // fprintf(fp, "(");
+    if (node->type == OPERATION && GetFuncArgsAmount(node->data.func_type) == 1) {
+        fprintf(fp, " %s ", GetFuncNameByNum(node->data.func_type));
         LaTexDump(fp, node->left_node);
     }
-    
-    switch (node->type) {
-    case CONST:
-        fprintf(fp, " %lg ", node->data.const_val);
-        break;
-    case VARIABLE:
-        fprintf(fp, " %c ", VARIABLES_BY_NUM[node->data.var_ind].symbol);
-        break;
-    case OPERATION:
-        fprintf(fp, " %s ", GetFuncNameByNum(node->data.func_type));
-        break;
-    };
-    if (node->right_node != NULL) {
-        LaTexDump(fp, node->right_node);
+    else {
+        if (node->left_node != NULL) {
+            LaTexDump(fp, node->left_node);
+        }
+        switch (node->type) {
+        case CONST:
+            fprintf(fp, " %lg ", node->data.const_val);
+            break;
+        case VARIABLE:
+            fprintf(fp, " %c ", VARIABLES_BY_NUM[node->data.var_ind].symbol);
+            break;
+        case OPERATION:
+            fprintf(fp, " %s ", GetFuncNameByNum(node->data.func_type));
+            break;
+        };
+        if (node->right_node != NULL) {
+            LaTexDump(fp, node->right_node);
+        }
     }
-    if (node->left_node != NULL && node->right_node != NULL) {
+    // fprintf(fp, ")");
+    if (node->left_node != NULL || node->right_node != NULL) {
         fprintf(fp, ")");
     }
 }
 
-// TODO НАЧАТЬ ДИФФЕРЕНЦИРОВАНИЕ!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+// TODO НАЧАТЬ УПРОЩЕНИЕ!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 
 tree_node_t *CopyBranch(tree_node_t *branch_root) {
     assert(branch_root);
@@ -984,6 +1019,7 @@ tree_node_t *CopyBranch(tree_node_t *branch_root) {
 #define _DIV(___node_left_, ___node_right_) NewDoubleArgNode(DIV_F, ___node_left_, ___node_right_)
 #define _POW(___node_left_, ___node_right_) NewDoubleArgNode(POW_F, ___node_left_, ___node_right_)
 #define _LN(___arg_node_)  NewSingleArgNode(LN_F, ___arg_node_)
+#define _EXP(___arg_node_) NewSingleArgNode(EXP_F, ___arg_node_)
 #define _SIN(___arg_node_) NewSingleArgNode(SIN_F, ___arg_node_)
 #define _COS(___arg_node_) NewSingleArgNode(COS_F, ___arg_node_)
 
@@ -1045,6 +1081,14 @@ tree_node_t *Diff(tree_node_t *node) {
             return _DIV(_SUB(_MULT(_DLEFT, _CRIGHT), _MULT(_CLEFT, _DRIGHT)), _MULT(_CRIGHT, _CRIGHT));
         case POW_F:
             return PowerDiff(node);
+        case LN_F:
+            return _DIV(_DLEFT, _CLEFT);
+        case EXP_F:
+            return _MULT(CopyBranch(node), _DLEFT);
+        case SIN_F:
+            return _MULT(_COS(_CLEFT), _DLEFT);
+        case COS_F:
+            return _MULT(_MULT(_NUM(-1), _SIN(_CLEFT)), _DLEFT);
         case UNKOWN_F:
             return NULL;
         };
@@ -1066,15 +1110,15 @@ tree_node_t *PowerDiff(tree_node_t *node) {
         if (in_right == 0) {
             return _NUM(0);
         }
-        return _MULT(_MULT(_NUM(CalcBranch(node->left_node)), CopyBranch(node)), _DRIGHT); // NEED LN
+        return _MULT(_MULT(_LN(_CLEFT), CopyBranch(node)), _DRIGHT);
     }
     else {
         if (in_right == 0) {
             return _MULT(_MULT(_NUM(CalcBranch(node->right_node)), 
-                _POW(CopyBranch(node), _SUB(_CLEFT, _NUM(1)))), _DLEFT); 
+                _POW(_CLEFT, _SUB(_NUM(CalcBranch(node->right_node)), _NUM(1)))), _DLEFT);
         }
-        return _MULT(_POW(_NUM(M_E), _MULT(_CRIGHT, _CLEFT)), 
-            _ADD(_MULT(_DRIGHT, _CLEFT), _DIV(_MULT(_DLEFT, _CRIGHT), _CLEFT))); // NEED LN
+        return _MULT(CopyBranch(node), _ADD(_MULT(_DRIGHT, _LN(_CLEFT)), 
+            _DIV(_MULT(_CRIGHT, _DLEFT), _CLEFT)));
     }
 }
 
@@ -1135,8 +1179,16 @@ elem_tree_t CalcBranch(tree_node_t *node) { // NEED MACROS?
                 res = pow(res, CalcBranch(node->right_node));
             }
             return res;
+        case LN_F:
+            return log(CalcBranch(node->left_node));
+        case EXP_F:
+            return exp(CalcBranch(node->left_node));
+        case SIN_F:
+            return sin(CalcBranch(node->left_node));
+        case COS_F:
+            return cos(CalcBranch(node->left_node));
         case UNKOWN_F:
-            return res;
+            return DATA_DEFAULT_VAL;
         };
     };
     return DATA_DEFAULT_VAL;

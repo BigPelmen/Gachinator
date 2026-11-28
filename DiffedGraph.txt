@@ -5,36 +5,60 @@ ranksep=0.75;
 label="The diffed attempt"; labelloc="t"; fontsize=20; fontname="Verdana";
 rankdir=TB;
 node [shape=Mrecord, color="#a70000", penwidth=5.0, style=filled, fillcolor="#ff5142", fontsize=25, fontname="Helvetica-Bold"];
-son0000021789960B20 [label="{<parent> parent = 0000000000000000 | self = 0000021789960B20 | {type = 0 (OPERATION) | data = *} | {<left> left = 0000021789960A90 | <right> right = 0000021789960C40}}", fillcolor="#e860a9"];
-subgraph level_1 { { rank=same; son0000021789960B20; } }
-son0000021789960B20:left:sw -> son0000021789960A90:parent:n [weight=1, penwidth=2.5, color="#1e8c00"];
-son0000021789960A90 [label="{<parent> parent = 0000021789960B20 | self = 0000021789960A90 | {type = 0 (OPERATION) | data = *} | {<left> left = 0000021789960A30 | <right> right = 0000021789960A00}}", fillcolor="#e860a9"];
-subgraph level_2 { { rank=same; son0000021789960A90; } }
-son0000021789960A90:left:sw -> son0000021789960A30:parent:n [weight=1, penwidth=2.5, color="#1e8c00"];
-son0000021789960A30 [label="{<parent> parent = 0000021789960A90 | self = 0000021789960A30 | {type = 1 (CONST) | data = 2} | {<left> left = 0000000000000000 | <right> right = 0000000000000000}}", fillcolor="#e860a9"];
-subgraph level_3 { { rank=same; son0000021789960A30; } }
-son0000021789960A90:right:se -> son0000021789960A00:parent:n [weight=1, penwidth=2.5, color="#00538b"];
-son0000021789960A00 [label="{<parent> parent = 0000021789960A90 | self = 0000021789960A00 | {type = 0 (OPERATION) | data = ^} | {<left> left = 0000021789960CA0 | <right> right = 00000217899609D0}}", fillcolor="#e860a9"];
-subgraph level_3 { { rank=same; son0000021789960A00; } }
-son0000021789960A00:left:sw -> son0000021789960CA0:parent:n [weight=1, penwidth=2.5, color="#1e8c00"];
-son0000021789960CA0 [label="{<parent> parent = 0000021789960A00 | self = 0000021789960CA0 | {type = 0 (OPERATION) | data = ^} | {<left> left = 0000021789960940 | <right> right = 0000021789960B50}}", fillcolor="#e860a9"];
-subgraph level_4 { { rank=same; son0000021789960CA0; } }
-son0000021789960CA0:left:sw -> son0000021789960940:parent:n [weight=1, penwidth=2.5, color="#1e8c00"];
-son0000021789960940 [label="{<parent> parent = 0000021789960CA0 | self = 0000021789960940 | {type = 2 (VARIABLE) | data = x} | {<left> left = 0000000000000000 | <right> right = 0000000000000000}}", fillcolor="#e860a9"];
-subgraph level_5 { { rank=same; son0000021789960940; } }
-son0000021789960CA0:right:se -> son0000021789960B50:parent:n [weight=1, penwidth=2.5, color="#00538b"];
-son0000021789960B50 [label="{<parent> parent = 0000021789960CA0 | self = 0000021789960B50 | {type = 1 (CONST) | data = 2} | {<left> left = 0000000000000000 | <right> right = 0000000000000000}}", fillcolor="#e860a9"];
-subgraph level_5 { { rank=same; son0000021789960B50; } }
-son0000021789960A00:right:se -> son00000217899609D0:parent:n [weight=1, penwidth=2.5, color="#00538b"];
-son00000217899609D0 [label="{<parent> parent = 0000021789960A00 | self = 00000217899609D0 | {type = 0 (OPERATION) | data = -} | {<left> left = 0000021789960C70 | <right> right = 0000021789960AF0}}", fillcolor="#e860a9"];
-subgraph level_4 { { rank=same; son00000217899609D0; } }
-son00000217899609D0:left:sw -> son0000021789960C70:parent:n [weight=1, penwidth=2.5, color="#1e8c00"];
-son0000021789960C70 [label="{<parent> parent = 00000217899609D0 | self = 0000021789960C70 | {type = 2 (VARIABLE) | data = x} | {<left> left = 0000000000000000 | <right> right = 0000000000000000}}", fillcolor="#e860a9"];
-subgraph level_5 { { rank=same; son0000021789960C70; } }
-son00000217899609D0:right:se -> son0000021789960AF0:parent:n [weight=1, penwidth=2.5, color="#00538b"];
-son0000021789960AF0 [label="{<parent> parent = 00000217899609D0 | self = 0000021789960AF0 | {type = 1 (CONST) | data = 1} | {<left> left = 0000000000000000 | <right> right = 0000000000000000}}", fillcolor="#e860a9"];
-subgraph level_5 { { rank=same; son0000021789960AF0; } }
-son0000021789960B20:right:se -> son0000021789960C40:parent:n [weight=1, penwidth=2.5, color="#00538b"];
-son0000021789960C40 [label="{<parent> parent = 0000021789960B20 | self = 0000021789960C40 | {type = 1 (CONST) | data = 1} | {<left> left = 0000000000000000 | <right> right = 0000000000000000}}", fillcolor="#e860a9"];
-subgraph level_2 { { rank=same; son0000021789960C40; } }
+son000001D0F73248C0 [label="{+}", fillcolor="#e860a9"];
+subgraph level_1 { { rank=same; son000001D0F73248C0; } }
+son000001D0F73248C0:sw -> son000001D0F7324B00:n [weight=1, penwidth=2.5, color="#1e8c00"];
+son000001D0F7324B00 [label="{*}", fillcolor="#e860a9"];
+subgraph level_2 { { rank=same; son000001D0F7324B00; } }
+son000001D0F7324B00:sw -> son000001D0F7324560:n [weight=1, penwidth=2.5, color="#1e8c00"];
+son000001D0F7324560 [label="{exp}", fillcolor="#e860a9"];
+subgraph level_3 { { rank=same; son000001D0F7324560; } }
+son000001D0F7324560:sw -> son000001D0F7324590:n [weight=1, penwidth=2.5, color="#1e8c00"];
+son000001D0F7324590 [label="{cos}", fillcolor="#e860a9"];
+subgraph level_4 { { rank=same; son000001D0F7324590; } }
+son000001D0F7324590:sw -> son000001D0F7324A70:n [weight=1, penwidth=2.5, color="#1e8c00"];
+son000001D0F7324A70 [label="{x}", fillcolor="#e860a9"];
+subgraph level_5 { { rank=same; son000001D0F7324A70; } }
+son000001D0F7324B00:se -> son000001D0F7324800:n [weight=1, penwidth=2.5, color="#00538b"];
+son000001D0F7324800 [label="{*}", fillcolor="#e860a9"];
+subgraph level_3 { { rank=same; son000001D0F7324800; } }
+son000001D0F7324800:sw -> son000001D0F7324860:n [weight=1, penwidth=2.5, color="#1e8c00"];
+son000001D0F7324860 [label="{*}", fillcolor="#e860a9"];
+subgraph level_4 { { rank=same; son000001D0F7324860; } }
+son000001D0F7324860:sw -> son000001D0F7324B60:n [weight=1, penwidth=2.5, color="#1e8c00"];
+son000001D0F7324B60 [label="{-1}", fillcolor="#e860a9"];
+subgraph level_5 { { rank=same; son000001D0F7324B60; } }
+son000001D0F7324860:se -> son000001D0F7324CE0:n [weight=1, penwidth=2.5, color="#00538b"];
+son000001D0F7324CE0 [label="{sin}", fillcolor="#e860a9"];
+subgraph level_5 { { rank=same; son000001D0F7324CE0; } }
+son000001D0F7324CE0:sw -> son000001D0F7324620:n [weight=1, penwidth=2.5, color="#1e8c00"];
+son000001D0F7324620 [label="{x}", fillcolor="#e860a9"];
+subgraph level_6 { { rank=same; son000001D0F7324620; } }
+son000001D0F7324800:se -> son000001D0F7324AD0:n [weight=1, penwidth=2.5, color="#00538b"];
+son000001D0F7324AD0 [label="{1}", fillcolor="#e860a9"];
+subgraph level_4 { { rank=same; son000001D0F7324AD0; } }
+son000001D0F73248C0:se -> son000001D0F7324A40:n [weight=1, penwidth=2.5, color="#00538b"];
+son000001D0F7324A40 [label="{*}", fillcolor="#e860a9"];
+subgraph level_2 { { rank=same; son000001D0F7324A40; } }
+son000001D0F7324A40:sw -> son000001D0F73248F0:n [weight=1, penwidth=2.5, color="#1e8c00"];
+son000001D0F73248F0 [label="{*}", fillcolor="#e860a9"];
+subgraph level_3 { { rank=same; son000001D0F73248F0; } }
+son000001D0F73248F0:sw -> son000001D0F7324CB0:n [weight=1, penwidth=2.5, color="#1e8c00"];
+son000001D0F7324CB0 [label="{ln}", fillcolor="#e860a9"];
+subgraph level_4 { { rank=same; son000001D0F7324CB0; } }
+son000001D0F7324CB0:sw -> son000001D0F7324680:n [weight=1, penwidth=2.5, color="#1e8c00"];
+son000001D0F7324680 [label="{2}", fillcolor="#e860a9"];
+subgraph level_5 { { rank=same; son000001D0F7324680; } }
+son000001D0F73248F0:se -> son000001D0F7324A10:n [weight=1, penwidth=2.5, color="#00538b"];
+son000001D0F7324A10 [label="{^}", fillcolor="#e860a9"];
+subgraph level_4 { { rank=same; son000001D0F7324A10; } }
+son000001D0F7324A10:sw -> son000001D0F73247A0:n [weight=1, penwidth=2.5, color="#1e8c00"];
+son000001D0F73247A0 [label="{2}", fillcolor="#e860a9"];
+subgraph level_5 { { rank=same; son000001D0F73247A0; } }
+son000001D0F7324A10:se -> son000001D0F7324C80:n [weight=1, penwidth=2.5, color="#00538b"];
+son000001D0F7324C80 [label="{x}", fillcolor="#e860a9"];
+subgraph level_5 { { rank=same; son000001D0F7324C80; } }
+son000001D0F7324A40:se -> son000001D0F7324740:n [weight=1, penwidth=2.5, color="#00538b"];
+son000001D0F7324740 [label="{1}", fillcolor="#e860a9"];
+subgraph level_3 { { rank=same; son000001D0F7324740; } }
 }
