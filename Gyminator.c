@@ -264,6 +264,177 @@ const char *GetFuncNameByNum(funcs_t num) {
     return GET_STR(UNKOWN_F);
 }
 
+expression_t *CreateEpression(tree_node_t *base_node) {
+    assert(base_node);
+
+    expression_t *res = (expression_t *)calloc(1, sizeof(expression_t));
+    if (res == NULL) {
+        return NULL;
+    }
+    res->base_node.left_node = base_node;
+    res->err = ENODE_OK;
+    return res;
+}
+
+expression_t *GetDiffExpression(expression_t *old_expression) {
+    assert(old_expression);
+
+    expression_t *res = (expression_t *)calloc(1, sizeof(expression_t));
+    if (res == NULL) {
+        return NULL;
+    }
+    res->base_node.left_node = Diff(old_expression->base_node.left_node);
+    res->err = old_expression->err;
+    return res;
+}
+
+int DestroyExpression(expression_t **xprssn) {
+    assert(xprssn);
+    assert(*xprssn);
+
+    DestroyBranch(&((*xprssn)->base_node.left_node));
+    FREE((*xprssn), sizeof(expression_t));
+    return errno;
+}
+
+// tree_node_t *SimplifyTree(tree_node_t *cur_node) {
+//     assert(cur_node);
+//     assert(cur_node != ROOT_NODE_NO_ASSERT_PTR);
+
+//     if (cur_node->left_node != NULL) {
+//         cur_node->left_node = SimplifyTree(cur_node->left_node);
+//         if (cur_node->left_node != NULL) {
+//             cur_node->left_node->parent = cur_node;
+//         }
+//     }
+//     if (cur_node->right_node != NULL) {
+//         cur_node->right_node = SimplifyTree(cur_node->right_node);
+//         if (cur_node->right_node != NULL) {
+//             cur_node->right_node->parent = cur_node;
+//         }
+//     }
+//     if (cur_node->type != OPERATION) {
+//         return cur_node;
+//     }
+
+//     size_t args_amount = GetFuncArgsAmount(cur_node->data.func_type);
+    
+//     // switch (cur_node->type) {
+//     // case OPERATION:
+//     //     if (args_amount == 1) {
+//     //         if (cur_node->left_node != NULL) {
+//     //             return SimplifyTree(cur_node->left_node);
+//     //         }
+//     //     }
+//     //     if (args_amount == 2) {
+//     //         if (cur_node->left_node != NULL) {
+//     //             return SimplifyTree(cur_node->left_node);
+//     //         }
+//     //         if (cur_node->right_node != NULL) {
+//     //             return SimplifyTree(cur_node->right_node);
+//     //         }
+//     //     }
+//     //     return NULL;
+//     // case VARIABLE:
+//     //     return NULL;
+//     // case CONST:
+//     //     return _NUM(cur_node->data.const_val);
+//     // default:
+//     //     break;
+//     // }
+//     // if (cur_node->type == OPERATION) {
+//     //     if (args_amount == 1) {
+//     //         if (cur_node->left_node != NULL) {
+//     //             return SimplifyTree(cur_node->left_node);
+//     //         }
+//     //     }
+//     //     if (args_amount == 2) {
+//     //         if (cur_node->left_node != NULL) {
+//     //             return SimplifyTree(cur_node->left_node);
+//     //         }
+//     //         if (cur_node->right_node != NULL) {
+//     //             return SimplifyTree(cur_node->right_node);
+//     //         }
+//     //     }
+//     // }
+//     // if (cur_node->type == VAR)
+//     // if (cur_node->left_node != NULL) {
+//     //     return SimplifyTree(cur_node->left_node);
+//     // }
+//     // if (cur_node->type == CONST) {
+//     //     return cur_node->data.const_val;
+//     // }
+//     // return NULL;
+// }
+
+// static const elem_tree_t NEUTRAL_ADD = 0;
+// static const elem_tree_t NEUTRAL_MULT = 1;
+
+// tree_node_t *SimplifyDoubleArgF(tree_node_t *cur_node) {
+//     assert(cur_node);
+
+//     tree_node_t *res_node = NULL;
+//     if (!FindVarBranch(cur_node)) {
+//         res_node = NewNode(CONST, (node_data_t){.const_val = CalcBranch(cur_node)}, 
+//             cur_node->parent, NULL, NULL);
+//         DestroyBranch(&cur_node);
+//         return res_node;
+//     }
+//     bool l_not_null = (cur_node->left_node != NULL), r_not_null = (cur_node->right_node != NULL);
+//     bool l_const = (l_not_null) ? (cur_node->left_node->type == CONST) : false;
+//     bool r_const = (r_not_null) ? (cur_node->right_node->type == CONST) : false;
+//     switch (cur_node->data.func_type) {
+//     case ADD_F:
+//         if (l_const && fabs(cur_node->left_node->data.const_val) <= DBL_EPS) {
+//             return RelinkRightBranch(&cur_node);
+//         }
+//         else if (r_const && fabs(cur_node->right_node->data.const_val) <= DBL_EPS) {
+//             return RelinkLeftBranch(&cur_node);
+//         }
+//         break;
+//     case MULT_F:
+//         if (l_const && fabs(cur_node->left_node->data.const_val - NEUTRAL_MULT) <= DBL_EPS) {
+//             return RelinkRightBranch(&cur_node);
+//         }
+//         else if (r_const && fabs(cur_node->right_node->data.const_val - NEUTRAL_MULT) <= DBL_EPS) {
+//             return RelinkLeftBranch(&cur_node);
+//         }
+//         break;
+    
+//     default:
+//         break;
+//     }
+//     if (cur_node->left_node != NULL) {
+
+//     }
+// }
+
+tree_node_t *RelinkLeftBranch(tree_node_t **cur_node) {
+    assert(cur_node);
+    assert(*cur_node);
+
+    tree_node_t *res_node = (*cur_node)->right_node;
+    if (res_node != NULL) {
+        res_node->parent = (*cur_node)->parent;
+    }
+    (*cur_node)->right_node = NULL, (*cur_node)->parent = NULL;
+    DestroyBranch(cur_node);
+    return res_node;
+}
+
+tree_node_t *RelinkRightBranch(tree_node_t **cur_node) {
+    assert(cur_node);
+    assert(*cur_node);
+
+    tree_node_t *res_node = (*cur_node)->left_node;
+    if (res_node != NULL) {
+        res_node->parent = (*cur_node)->parent;
+    }
+    (*cur_node)->left_node = NULL, (*cur_node)->left_node = NULL;
+    DestroyBranch(cur_node);
+    return res_node;
+}
+
 // int TreeStat(full_tree_t *tree_ptr, tree_node_t *root_node) {
 //     assert(root_node);
 
@@ -327,17 +498,6 @@ tree_node_t *NewNode(node_type_t type, node_data_t val, tree_node_t *parent, tre
     new_node->parent = parent;
     new_node->type = type;
     new_node->data = val;
-    // switch (type) {
-    // case CONST:
-    //     new_node->data.const_val = val;
-    //     break;
-    // case VARIABLE:
-    //     new_node->data.var_ind = (size_t)val;
-    //     break;
-    // case OPERATION:
-    //     new_node->data.func_type = (funcs_t)val;
-    //     break;
-    // };
     new_node->left_node = left;
     new_node->right_node = right;
     return new_node;
@@ -535,147 +695,6 @@ bin_node_err_t GetRightBranchFile(const char *f_name, tree_node_t *parent_node) 
     fclose(fp);
     return ENODE_OK;
 }
-
-// #define ROOT_NODE_NO_ASSERT_PTR (tree_node_t *)1
-// tree_node_t *GetRootBranchFile(const char *f_name) {
-//     assert(f_name);
-
-//     tree_node_t *root_node = NULL;
-//     FILE *fp = GetCheckedFile(f_name, "r");
-//     if (fp == NULL) {
-//         V_ERRS(fprintf(stderr, "File %s was not opened in \"r\" mode\n", f_name);)
-//         return NULL;
-//     }
-//     root_node = GetNodesFromFile(fp, ROOT_NODE_NO_ASSERT_PTR);
-//     fclose(fp);
-//     if (root_node == NULL) {
-//         V_ERRS(fprintf(stderr, "Bad root node got from %s file\n", f_name);)
-//         return NULL; // ...
-//     }
-//     root_node->parent = NULL;
-//     // return (node_data_t)
-//     return root_node;
-// }
-// #undef ROOT_NODE_NO_ASSERT_PTR
-
-// void CopyNodeData(char *data_str, FILE *fp) {
-//     assert(data_str);
-//     assert(fp);
-
-//     int sym = '\0';
-//     size_t i = 0;
-//     while ((sym = fgetc(fp)) != RIGHT_BRACE_SYM && sym != LEFT_BRACE_SYM && i < MAX_STR_SIZE - 1 && sym != EOF) {
-//         data_str[i++] = sym;
-//     }
-//     if (sym != EOF) {
-//         ungetc(sym, fp);
-//     }
-// }
-
-// read_node_info_t GetNodeVal(FILE *fp, elem_tree_t *arg) {
-//     assert(fp);
-//     assert(arg);
-
-//     char str[MAX_STR_SIZE] = {};
-//     CopyNodeData(str, fp);
-//     if (CheckIfNullNode(str)) {
-//         return NODE_IS_NULL;
-//     }
-//     if (sscanf(str, DATA_FORMAT_IN, arg) == 1) {
-
-//         return NODE_HAS_VAL;
-//     }
-//     free(ptr);
-//     V_ERRS(fprintf(stderr, "SSCANF FAILED IN file on %s\n", str);)
-//     return NODE_LOST_VAL;
-// }
-
-// void SkipCloseBrace(FILE *fp) {
-//     assert(fp);
-
-//     SkipFileSpaces(fp);
-//     int sym = fgetc(fp);
-//     if (sym != RIGHT_BRACE_SYM && sym != EOF) {
-//         ungetc(sym, fp);
-//     }
-// }
-
-// tree_node_t *GetNodesFromFile(FILE *fp, tree_node_t *par_node) {
-//     assert(fp);
-//     assert(par_node);
-
-//     SkipFileSpaces(fp);
-//     int sym = '\0';
-//     if ((sym = fgetc(fp)) == EOF) {
-//         return NULL;
-//     }
-//     if (sym != LEFT_BRACE_SYM) {
-//         ungetc(sym, fp);
-//         return NULL;
-//     }
-//     elem_tree_t buf_val = DATA_DEFAULT_VAL;
-//     read_node_info_t node_info = GetNodeVal(fp, &buf_val);
-//     tree_node_t *cur_node = CreateNode(buf_val);
-//     if (node_info == NODE_IS_NULL) {
-//         SkipCloseBrace(fp);
-//         return NULL;
-//     }
-//     if (cur_node != NULL) {
-//         cur_node->parent = par_node;
-//         cur_node->left_node = GetNodesFromFile(fp, cur_node);
-//         cur_node->right_node = GetNodesFromFile(fp, cur_node);
-//         SkipCloseBrace(fp);
-//     }
-//     else {
-//         SkipCloseBrace(fp);
-//         return NULL;
-//     }
-//     return cur_node;
-// }
-
-// bool CheckIfNullNode(const char *str) {
-//     assert(str);
-
-//     while (isspace(*str) && *str != '\0') {
-//         str++;
-//     }
-//     if (*str == END_NODE_SYM) {
-//         str++;
-//         while (isspace(*str) && *str != '\0') {
-//             str++;
-//         }
-//         if (*str == '\0' || *str == RIGHT_BRACE_SYM) {
-//             return true;
-//         }
-//         return false;
-//     }
-//     return false;
-// }
-
-// node_type_t GetNodeType(const char *read_str) {
-//     assert(read_str);
-
-//     int sym = '\0';
-//     size_t i = 0;
-//     while (isspace(read_str[i]) && read_str[i] != '\0') {
-//         i++;
-//     }
-//     if (read_str[i] == )
-//     while (isspace(*str) && *str != '\0') {
-//         str++;
-//     }
-//     if (*str == END_NODE_SYM) {
-//         str++;
-//         while (isspace(*str) && *str != '\0') {
-//             str++;
-//         }
-//         if (*str == '\0' || *str == RIGHT_BRACE_SYM) {
-//             return true;
-//         }
-//         return false;
-//     }
-//     return false;
-// }
 
 int CopyNodeData(char *data_str, FILE *fp) {
     assert(data_str);
